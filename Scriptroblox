@@ -1,0 +1,588 @@
+--[[
+    RYND😉 Universal GUI - "Rynd|°§"
+    Final Dark Mode Simple
+    Made by Reynand17731
+--]]
+-- ===== NOTIFIKASI PEMBUAT =====
+local StarterGui = game:GetService("StarterGui")
+pcall(function()
+    StarterGui:SetCore("SendNotification", {
+        Title = "Rynd GUI",
+        Text = "Made by Reynand-HF",
+        Duration = 5
+    })
+end)
+-- ===== Safe wrappers (biar jalan di banyak executor) =====
+local HttpService = game:GetService("HttpService")
+local function safe(pfn, ...)
+    local ok, r = pcall(pfn, ...)
+    if not ok then return nil end
+    return r
+end
+local function can(fn) return typeof(getfenv()[fn])=="function" end
+local function s_isfolder(p) return can("isfolder") and isfolder(p) end
+local function s_makefolder(p) if can("makefolder") then makefolder(p) end end
+local function s_isfile(p) return can("isfile") and isfile(p) end
+local function s_write(p,d) if can("writefile") then writefile(p,d) end end
+local function s_read(p) if can("readfile") and s_isfile(p) then return readfile(p) end end
+local function s_list(p) if can("listfiles") then return listfiles(p) else return {} end end
+local function s_del(p) if can("delfile") then delfile(p) end end
+
+-- ===== Clean old GUI =====
+pcall(function()
+    if game.CoreGui:FindFirstChild("RyndRootGui") then
+        game.CoreGui.RyndRootGui:Destroy()
+    end
+end)
+
+-- ===== Services / Locals =====
+local Players = game:GetService("Players")
+local plr = Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local TS = game:GetService("TeleportService")
+local StarterGui = game:GetService("StarterGui")
+
+-- small notify helper (best-effort)
+local function notify(txt)
+    pcall(function()
+        StarterGui:SetCore("SendNotification", {Title="Rynd GUI"; Text=tostring(txt); Duration=2})
+    end)
+end
+
+-- ===== Base GUI =====
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "RyndRootGui"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Floating toggle (draggable)
+local Toggle = Instance.new("TextButton")
+Toggle.Name = "RyndToggle"
+Toggle.Parent = ScreenGui
+Toggle.Size = UDim2.new(0,36,0,36)
+Toggle.Position = UDim2.new(0,20,0.25,0)
+Toggle.BackgroundColor3 = Color3.fromRGB(40,40,40)
+Toggle.TextColor3 = Color3.fromRGB(255,255,255)
+Toggle.Text = "^"
+Toggle.Font = Enum.Font.GothamBold
+Toggle.TextSize = 16
+Toggle.AutoButtonColor = true
+Toggle.Active = true
+Toggle.Draggable = true
+local togCorner = Instance.new("UICorner", Toggle) togCorner.CornerRadius = UDim.new(0,10)
+
+-- Main window
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Parent = ScreenGui
+Main.Size = UDim2.new(0,640,0,360)
+Main.Position = UDim2.new(0.5,-320,0.5,-180)
+Main.BackgroundColor3 = Color3.fromRGB(25,25,25)
+Main.Active = true
+Main.Draggable = true
+local mainCorner = Instance.new("UICorner", Main) mainCorner.CornerRadius = UDim.new(0,12)
+local glow = Instance.new("UIStroke", Main) glow.Thickness = 1 glow.Color = Color3.fromRGB(80,80,80)
+
+-- Top tabs
+local TabsBar = Instance.new("Frame", Main)
+TabsBar.Size = UDim2.new(1,0,0,40)
+TabsBar.BackgroundColor3 = Color3.fromRGB(35,35,35)
+local TabsLayout = Instance.new("UIListLayout", TabsBar)
+TabsLayout.FillDirection = Enum.FillDirection.Horizontal
+TabsLayout.Padding = UDim.new(0,6)
+
+local Content = Instance.new("Frame", Main)
+Content.Size = UDim2.new(1,-16,1,-56)
+Content.Position = UDim2.new(0,8,0,48)
+Content.BackgroundTransparency = 1
+
+local function makeTab(name)
+    local btn = Instance.new("TextButton", TabsBar)
+    btn.Size = UDim2.new(0,150,1,0)
+    btn.Text = name
+    btn.BackgroundColor3 = Color3.fromRGB(50,50,50)
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 14
+    local bcorner = Instance.new("UICorner", btn) bcorner.CornerRadius = UDim.new(0,8)
+
+    local page = Instance.new("Frame", Content)
+    page.Size = UDim2.new(1,0,1,0)
+    page.BackgroundTransparency = 1
+    page.Visible = false
+
+    btn.MouseButton1Click:Connect(function()
+        for _,v in ipairs(Content:GetChildren()) do if v:IsA("Frame") then v.Visible=false end end
+        page.Visible = true
+    end)
+
+    return page, btn
+end
+
+-- ====== EXECUTOR TAB ======
+local ExecPage, ExecBtn = makeTab("Executor")
+local CodeBox = Instance.new("TextBox", ExecPage)
+CodeBox.Size = UDim2.new(0.58, -8, 1, -46)
+CodeBox.Position = UDim2.new(0,0,0,0)
+CodeBox.BackgroundColor3 = Color3.fromRGB(15,15,15)
+CodeBox.TextColor3 = Color3.fromRGB(230,230,230)
+CodeBox.Font = Enum.Font.Code
+CodeBox.TextSize = 14
+CodeBox.ClearTextOnFocus = false
+CodeBox.PlaceholderText = "-- Tulis/paste script lu disini"
+CodeBox.MultiLine = true
+local boxCorner = Instance.new("UICorner", CodeBox) boxCorner.CornerRadius = UDim.new(0,8)
+
+local RightExec = Instance.new("Frame", ExecPage)
+RightExec.Size = UDim2.new(0.42,0,1,0)
+RightExec.Position = UDim2.new(0.58,8,0,0)
+RightExec.BackgroundTransparency = 1
+
+local ExecRun = Instance.new("TextButton", RightExec)
+ExecRun.Size = UDim2.new(1,0,0,36)
+ExecRun.Position = UDim2.new(0,0,0,0)
+ExecRun.Text = "▶ Execute"
+ExecRun.BackgroundColor3 = Color3.fromRGB(60,130,60)
+ExecRun.TextColor3 = Color3.new(1,1,1)
+ExecRun.Font = Enum.Font.GothamBold
+ExecRun.TextSize = 16
+local erc = Instance.new("UICorner", ExecRun) erc.CornerRadius = UDim.new(0,8)
+
+local NameBox = Instance.new("TextBox", RightExec)
+NameBox.Size = UDim2.new(1,0,0,32)
+NameBox.Position = UDim2.new(0,0,0,46)
+NameBox.BackgroundColor3 = Color3.fromRGB(30,30,30)
+NameBox.TextColor3 = Color3.fromRGB(220,220,220)
+NameBox.Font = Enum.Font.Gotham
+NameBox.TextSize = 14
+NameBox.PlaceholderText = "Nama file (opsional). Kosong = timestamp"
+local nbc = Instance.new("UICorner", NameBox) nbc.CornerRadius = UDim.new(0,8)
+
+local SaveBtn = Instance.new("TextButton", RightExec)
+SaveBtn.Size = UDim2.new(1,0,0,36)
+SaveBtn.Position = UDim2.new(0,0,0,84)
+SaveBtn.Text = "💾 Save Script"
+SaveBtn.BackgroundColor3 = Color3.fromRGB(60,60,120)
+SaveBtn.TextColor3 = Color3.new(1,1,1)
+SaveBtn.Font = Enum.Font.GothamBold
+SaveBtn.TextSize = 16
+local sbc = Instance.new("UICorner", SaveBtn) sbc.CornerRadius = UDim.new(0,8)
+
+-- Execute action
+ExecRun.MouseButton1Click:Connect(function()
+    local src = CodeBox.Text
+    if src and #src>0 then
+        local f,err = loadstring(src)
+        if f then
+            safe(f)
+            notify("Executed script")
+        else
+            warn("Execute error: "..tostring(err))
+            notify("Error executing script")
+        end
+    else
+        notify("Code box kosong")
+    end
+end)
+
+-- Save action (persistent if supported)
+local SAVEDIR = "RyndSaves"
+safe(function()
+    if not s_isfolder(SAVEDIR) then s_makefolder(SAVEDIR) end
+end)
+
+local function saveCurrentScript()
+    local src = CodeBox.Text or ""
+    if #src==0 then notify("Nothing to save") return end
+    local fname = NameBox.Text
+    if not fname or fname=="" then fname = "Script_"..tostring(os.time()) end
+    if not fname:lower():match("%.lua$") then fname = fname..".lua" end
+    local path = SAVEDIR.."/"..fname
+    s_write(path, src)
+    notify("Saved: "..fname)
+end
+SaveBtn.MouseButton1Click:Connect(saveCurrentScript)
+
+-- ====== SAVE SCRIPT TAB ======
+local SavePage, SaveTabBtn = makeTab("Save Script")
+local SavedList = Instance.new("ScrollingFrame", SavePage)
+SavedList.Size = UDim2.new(1,0,1,0)
+SavedList.CanvasSize = UDim2.new(0,0,0,0)
+SavedList.ScrollBarThickness = 6
+SavedList.BackgroundTransparency = 1
+local listLayout = Instance.new("UIListLayout", SavedList)
+listLayout.Padding = UDim.new(0,6)
+
+local function refreshSaved()
+    for _,v in ipairs(SavedList:GetChildren()) do
+        if v:IsA("Frame") then v:Destroy() end
+    end
+    local files = s_list(SAVEDIR)
+    table.sort(files,function(a,b) return a<b end)
+
+    for _,fp in ipairs(files) do
+        local name = tostring(fp):match("([^/\\]+)$") or fp
+        local row = Instance.new("Frame", SavedList)
+        row.Size = UDim2.new(1,-4,0,34)
+        row.BackgroundColor3 = Color3.fromRGB(45,45,45)
+        local rc = Instance.new("UICorner", row) rc.CornerRadius = UDim.new(0,8)
+
+        local lab = Instance.new("TextLabel", row)
+        lab.Size = UDim2.new(0.6, -8, 1, 0)
+        lab.Position = UDim2.new(0,8,0,0)
+        lab.BackgroundTransparency = 1
+        lab.Text = name
+        lab.TextColor3 = Color3.fromRGB(255,255,255)
+        lab.Font = Enum.Font.Gotham
+        lab.TextSize = 14
+        lab.TextXAlignment = Enum.TextXAlignment.Left
+
+        local run = Instance.new("TextButton", row)
+        run.Size = UDim2.new(0.2,-4,0,26)
+        run.Position = UDim2.new(0.6,8,0,4)
+        run.Text = "▶ Run"
+        run.BackgroundColor3 = Color3.fromRGB(60,120,60)
+        run.TextColor3 = Color3.new(1,1,1)
+        run.Font = Enum.Font.GothamBold
+        run.TextSize = 14
+        local rcc = Instance.new("UICorner", run) rcc.CornerRadius = UDim.new(0,6)
+
+        local del = Instance.new("TextButton", row)
+        del.Size = UDim2.new(0.2,-8,0,26)
+        del.Position = UDim2.new(0.8,4,0,4)
+        del.Text = "X"
+        del.BackgroundColor3 = Color3.fromRGB(130,60,60)
+        del.TextColor3 = Color3.new(1,1,1)
+        del.Font = Enum.Font.GothamBold
+        del.TextSize = 14
+        local dcc = Instance.new("UICorner", del) dcc.CornerRadius = UDim.new(0,6)
+
+        run.MouseButton1Click:Connect(function()
+            local code = s_read(fp)
+            if code then
+                local f,err = loadstring(code)
+                if f then
+                    safe(f)
+                    notify("Running "..name)
+                else
+                    warn("Load error: "..tostring(err))
+                    notify("Failed to run "..name)
+                end
+            end
+        end)
+        del.MouseButton1Click:Connect(function()
+            s_del(fp)
+            refreshSaved()
+            notify("Deleted "..name)
+        end)
+    end
+    SavedList.CanvasSize = UDim2.new(0,0,0, (#files)*40 )
+end
+refreshSaved()
+
+-- ====== PLAYER INFO TAB ======
+local InfoPage, InfoBtn = makeTab("Player Info")
+local info = Instance.new("TextLabel", InfoPage)
+info.Size = UDim2.new(1, -10, 0, 120)
+info.Position = UDim2.new(0,10,0,8)
+info.BackgroundTransparency = 1
+info.TextColor3 = Color3.fromRGB(255,255,255)
+info.TextXAlignment = Enum.TextXAlignment.Left
+info.TextYAlignment = Enum.TextYAlignment.Top
+info.Font = Enum.Font.Gotham
+info.TextSize = 14
+
+local function updateInfo()
+    local hum = (plr.Character and plr.Character:FindFirstChildOfClass("Humanoid"))
+    local ws = hum and tostring(hum.WalkSpeed) or "N/A"
+    local jp = hum and tostring(hum.JumpPower) or "N/A"
+    local hp = hum and tostring(hum.Health) or "N/A"
+    info.Text = ("Username: %s\nUserId: %s\nHealth: %s\nWalkSpeed: %s\nJumpPower: %s"):format(plr.Name, tostring(plr.UserId), hp, ws, jp)
+end
+updateInfo()
+-- update on respawn
+plr.CharacterAdded:Connect(function() 
+    wait(1)
+    updateInfo()
+end)
+
+-- ====== FEATURES TAB (modified: preset -> textbox+apply) ======
+local FeatPage, FeatBtn = makeTab("Features")
+
+-- Player properties (left)
+local Props = Instance.new("Frame", FeatPage)
+Props.Size = UDim2.new(0.48, -8, 1, 0)
+Props.BackgroundTransparency = 1
+Props.Position = UDim2.new(0,0,0,0)
+
+local propTitle = Instance.new("TextLabel", Props)
+propTitle.Size = UDim2.new(1,0,0,20)
+propTitle.BackgroundTransparency = 1
+propTitle.Text = "PLAYER PROPERTIES"
+propTitle.TextColor3 = Color3.fromRGB(200,200,200)
+propTitle.Font = Enum.Font.GothamBold
+propTitle.TextSize = 12
+propTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+-- small helper to create label + textbox + apply button inside Props
+local function createPropertyInput(parent, labelText, defaultValue, yPos, onApply)
+    local holder = Instance.new("Frame", parent)
+    holder.Size = UDim2.new(1,0,0,36)
+    holder.Position = UDim2.new(0,0,0,yPos)
+    holder.BackgroundTransparency = 1
+
+    local lbl = Instance.new("TextLabel", holder)
+    lbl.Size = UDim2.new(0.55,0,1,0)
+    lbl.Position = UDim2.new(0,8,0,0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = labelText
+    lbl.TextColor3 = Color3.fromRGB(230,230,230)
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 14
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+
+    local txt = Instance.new("TextBox", holder)
+    txt.Size = UDim2.new(0.25,0,0,26)
+    txt.Position = UDim2.new(0.6,0,0,5)
+    txt.BackgroundColor3 = Color3.fromRGB(35,35,35)
+    txt.TextColor3 = Color3.fromRGB(255,255,255)
+    txt.Text = tostring(defaultValue)
+    txt.ClearTextOnFocus = false
+    txt.Font = Enum.Font.Gotham
+    txt.TextSize = 14
+
+    local applyBtn = Instance.new("TextButton", holder)
+    applyBtn.Size = UDim2.new(0.15,0,0,26)
+    applyBtn.Position = UDim2.new(0.86,0,0,5)
+    applyBtn.BackgroundColor3 = Color3.fromRGB(70,70,70)
+    applyBtn.TextColor3 = Color3.fromRGB(255,255,255)
+    applyBtn.Text = "Apply"
+    applyBtn.Font = Enum.Font.GothamBold
+    applyBtn.TextSize = 14
+
+    -- apply via button
+    applyBtn.MouseButton1Click:Connect(function()
+        local val = tonumber(txt.Text)
+        if val then
+            safe(function() onApply(val) end)
+            notify(labelText.." set to "..tostring(val))
+            pcall(function() updateInfo() end)
+        else
+            notify("Invalid number for "..labelText)
+            txt.Text = tostring(defaultValue)
+        end
+    end)
+
+    -- also apply on Enter (FocusLost)
+    txt.FocusLost:Connect(function(enter)
+        if enter then
+            local val = tonumber(txt.Text)
+            if val then
+                safe(function() onApply(val) end)
+                notify(labelText.." set to "..tostring(val))
+                pcall(function() updateInfo() end)
+            else
+                notify("Invalid number for "..labelText)
+                txt.Text = tostring(defaultValue)
+            end
+        end
+    end)
+
+    return holder, txt, applyBtn
+end
+
+-- Humanoid getter
+local function getHumanoid()
+    local ch = plr.Character or plr.CharacterAdded:Wait()
+    return ch:FindFirstChildOfClass("Humanoid")
+end
+
+-- defaults (match old presets visually)
+local defaultWS = 16
+local defaultJP = 50
+local defaultFly = 50
+local defaultFOV = 70
+
+-- WalkSpeed input
+createPropertyInput(Props, "WalkSpeed", defaultWS, 28, function(v)
+    local hum = getHumanoid()
+    if hum then hum.WalkSpeed = v end
+end)
+
+-- JumpPower input
+createPropertyInput(Props, "JumpPower", defaultJP, 72, function(v)
+    local hum = getHumanoid()
+    if hum then
+        -- prefer UseJumpPower where applicable
+        if pcall(function() hum.UseJumpPower = true end) then
+            hum.UseJumpPower = true
+        end
+        hum.JumpPower = v
+    end
+end)
+
+-- Flight Speed input (indicator / variable for external fly script)
+_G.RYND_FLY_SPEED = defaultFly
+createPropertyInput(Props, "Flight Speed", defaultFly, 116, function(v)
+    _G.RYND_FLY_SPEED = v
+end)
+
+-- FOV input
+createPropertyInput(Props, "Field of View", defaultFOV, 160, function(v)
+    if workspace and workspace.CurrentCamera then
+        workspace.CurrentCamera.FieldOfView = v
+    end
+end)
+
+-- Player actions (right) - unchanged from base version; kept smallBtn helper
+local Actions = Instance.new("Frame", FeatPage)
+Actions.Size = UDim2.new(0.48, -8, 1, 0)
+Actions.Position = UDim2.new(0.52,8,0,0)
+Actions.BackgroundTransparency = 1
+
+local actTitle = Instance.new("TextLabel", Actions)
+actTitle.Size = UDim2.new(1,0,0,20)
+actTitle.BackgroundTransparency = 1
+actTitle.Text = "PLAYER ACTIONS"
+actTitle.TextColor3 = Color3.fromRGB(200,200,200)
+actTitle.Font = Enum.Font.GothamBold
+actTitle.TextSize = 12
+actTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+local function smallBtn(parent, text, col, pos)
+    local b = Instance.new("TextButton", parent)
+    b.Size = UDim2.new(0.31,0,0,32)
+    b.Position = pos
+    b.BackgroundColor3 = col
+    b.Text = text
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Font = Enum.Font.Gotham
+    b.TextSize = 14
+    local c = Instance.new("UICorner", b) c.CornerRadius = UDim.new(0,6)
+    return b
+end
+
+-- Row 1
+local fly = smallBtn(Actions,"Fly", Color3.fromRGB(60,120,180), UDim2.new(0,0,0,28))
+local esp = smallBtn(Actions,"ESP", Color3.fromRGB(90,160,90), UDim2.new(0.34,6,0,28))
+local ij  = smallBtn(Actions,"InfJump", Color3.fromRGB(150,120,60), UDim2.new(0.68,12,0,28))
+-- Row 2
+local sit = smallBtn(Actions,"Sit", Color3.fromRGB(120,100,160), UDim2.new(0,0,0,70))
+local reset = smallBtn(Actions,"Reset", Color3.fromRGB(160,70,70), UDim2.new(0.34,6,0,70))
+local noclip = smallBtn(Actions,"NoClip", Color3.fromRGB(90,90,160), UDim2.new(0.68,12,0,70))
+-- Row 3
+local srvhop = smallBtn(Actions,"Serverhop", Color3.fromRGB(80,80,80), UDim2.new(0,0,0,112))
+local rejoin = smallBtn(Actions,"Rejoin", Color3.fromRGB(80,80,80), UDim2.new(0.34,6,0,112))
+local fling = smallBtn(Actions,"Fling", Color3.fromRGB(140,70,140), UDim2.new(0.68,12,0,112))
+
+-- Actions impl (unchanged behavior)
+fly.MouseButton1Click:Connect(function()
+    safe(function()
+        loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Fly-V3-48359"))()
+    end)
+end)
+
+fling.MouseButton1Click:Connect(function()
+    safe(function()
+        loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Fling-gui-42897"))()
+    end)
+end)
+
+ij.MouseButton1Click:Connect(function()
+    getgenv()._RYND_INFJUMP = true
+    UIS.JumpRequest:Connect(function()
+        if getgenv()._RYND_INFJUMP then
+            local h = getHumanoid()
+            if h then h:ChangeState(Enum.HumanoidStateType.Jumping) end
+        end
+    end)
+    notify("Infinite Jump enabled")
+end)
+
+esp.MouseButton1Click:Connect(function()
+    for _,p in ipairs(Players:GetPlayers()) do
+        if p ~= plr and p.Character then
+            if not p.Character:FindFirstChild("RyndESP") then
+                local h = Instance.new("Highlight")
+                h.Name = "RyndESP"
+                h.FillTransparency = 0.7
+                h.OutlineTransparency = 0
+                h.Parent = p.Character
+            end
+        end
+    end
+    notify("ESP applied")
+end)
+
+sit.MouseButton1Click:Connect(function()
+    local h = getHumanoid()
+    if h then h.Sit = true end
+end)
+
+reset.MouseButton1Click:Connect(function()
+    local h = getHumanoid()
+    if h then h.Health = 0 end
+end)
+
+noclip.MouseButton1Click:Connect(function()
+    if getgenv()._RYND_NC_CON then getgenv()._RYND_NC_CON:Disconnect() end
+    getgenv()._RYND_NC_CON = game:GetService("RunService").Stepped:Connect(function()
+        local ch = plr.Character
+        if ch then
+            for _,v in ipairs(ch:GetDescendants()) do
+                if v:IsA("BasePart") then v.CanCollide = false end
+            end
+        end
+    end)
+    notify("Noclip enabled (press again to re-enable loop)")
+end)
+
+srvhop.MouseButton1Click:Connect(function()
+    safe(function()
+        local servers = HttpService:JSONDecode(game:HttpGet(
+            ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100"):format(game.PlaceId)))
+        local target
+        for _,s in ipairs(servers.data or {}) do
+            if s.playing < s.maxPlayers and s.id ~= game.JobId then target = s.id break end
+        end
+        if target then
+            TS:TeleportToPlaceInstance(game.PlaceId, target, plr)
+        else
+            TS:Teleport(game.PlaceId, plr)
+        end
+    end)
+end)
+
+rejoin.MouseButton1Click:Connect(function()
+    safe(function() TS:Teleport(game.PlaceId, plr) end)
+end)
+
+-- ===== Default tab open =====
+ExecPage.Visible = true
+
+-- ===== Toggle show/hide =====
+local open = true
+local function setOpen(v)
+    open = v
+    Main.Visible = open
+    Toggle.Text = open and "^" or "v"
+end
+Toggle.MouseButton1Click:Connect(function() setOpen(not open) end)
+
+-- Keyboard '^' juga bisa
+UIS.InputBegan:Connect(function(input,gp)
+    if gp then return end
+    if input.KeyCode == Enum.KeyCode.Caret then
+        setOpen(not open)
+    end
+end)
+
+-- refresh saved list periodically in case of external changes
+spawn(function()
+    while true do
+        pcall(refreshSaved)
+        wait(3)
+    end
+end)
+
